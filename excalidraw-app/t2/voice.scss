@@ -1,0 +1,71 @@
+.t2-voice {
+  position: relative;
+  flex: none;
+
+  .t2-voice__mic {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--t2-ink);
+    cursor: pointer;
+
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    &:hover {
+      background: var(--t2-soft);
+    }
+
+    &:disabled {
+      color: var(--t2-muted);
+      cursor: default;
+    }
+
+    &[aria-pressed="true"] {
+      background: #c92a2a;
+      color: white;
+    }
+  }
+
+  .t2-voice__bubble {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    position: absolute;
+    z-index: 4;
+    bottom: calc(100% + 12px);
+    right: -4px;
+    width: max-content;
+    max-width: min(300px, 65vw);
+    padding: 10px 12px;
+    color: var(--t2-ink);
+    background: var(--t2-paper);
+    box-shadow: 0 4px 20px #0002;
+    border: 1px solid var(--t2-border);
+    border-radius: 12px;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    strong {
+      display: block;
+    }
+
+    button {
+      flex: none;
+      padding: 4px;
+      border: 0;
+      background: transparent;
+      color: var(--t2-brand);
+      cursor: pointer;
+    }
+  }
+}

@@ -3222,6 +3222,34 @@ class App extends React.Component<AppProps, AppState> {
 
   public scheduleCapture = () => this.store.scheduleCapture();
 
+  private pendingUserInputs = 0;
+
+  public async trackPendingUserInput<T>(run: () => Promise<T>) {
+    if (!this.props.onPendingUserInputChange) {
+      return run();
+    }
+
+    if (++this.pendingUserInputs === 1) {
+      this.props.onPendingUserInputChange(true);
+    }
+    try {
+      return await run();
+    } finally {
+      if (!this.unmounted) {
+        // Keep the host busy through queued React updates (including image
+        // finalization) without forcing an extra render or onChange.
+        this.setState(
+          () => null,
+          () => {
+            if (--this.pendingUserInputs === 0) {
+              this.props.onPendingUserInputChange?.(false);
+            }
+          },
+        );
+      }
+    }
+  }
+
   // Lifecycle
 
   private onBlur = withBatchedUpdates(() => {
@@ -3583,16 +3611,24 @@ class App extends React.Component<AppProps, AppState> {
       "LaunchParams" in this.ownerWindow
     ) {
       (this.ownerWindow as any).launchQueue.setConsumer(
-        async (launchParams: { files: any[] }) => {
-          if (!launchParams.files.length) {
+        (launchParams: { files: any[] }) => {
+          if (
+            !launchParams.files.length ||
+            (this.props.onPendingUserInputChange &&
+              !this.isInteractionEnabled())
+          ) {
             return;
           }
-          const fileHandle = launchParams.files[0];
-          const blob: Blob = await fileHandle.getFile();
-          this.loadFileToCanvas(
-            new File([blob], blob.name || "", { type: blob.type }),
-            fileHandle,
-          );
+          return this.trackPendingUserInput(async () => {
+            const fileHandle = launchParams.files[0];
+            const blob: File = await fileHandle.getFile();
+            return this.loadFileToCanvas(
+              new this.ownerWindow.File([blob], blob.name || "", {
+                type: blob.type,
+              }),
+              fileHandle,
+            );
+          });
         },
       );
     }
@@ -5916,7 +5952,7 @@ class App extends React.Component<AppProps, AppState> {
       this.setState({ suggestedBinding: null });
     }
     if (nextActiveTool.type === "image") {
-      this.onImageToolbarButtonClick();
+      this.trackPendingUserInput(() => this.onImageToolbarButtonClick());
     }
 
     this.setState((prevState) => {
@@ -10698,7 +10734,7 @@ class App extends React.Component<AppProps, AppState> {
         multiple: true,
       });
 
-      this.insertImages(imageFiles, x, y);
+      return this.insertImages(imageFiles, x, y);
     } catch (error: any) {
       if (error.name !== "AbortError") {
         console.error(error);
@@ -10907,10 +10943,14 @@ class App extends React.Component<AppProps, AppState> {
     });
   };
 
-  private handleAppOnDrop = async (event: React.DragEvent<HTMLDivElement>) => {
+  private handleAppOnDrop = (event: React.DragEvent<HTMLDivElement>) => {
     if (!this.isFileDropEnabled()) {
       return;
     }
+    return this.trackPendingUserInput(() => this.processDrop(event));
+  };
+
+  private processDrop = async (event: React.DragEvent<HTMLDivElement>) => {
     const { shiftKey, clientX, clientY } = event;
     const insertPosition = shiftKey ? { clientX, clientY } : undefined;
     const { x: sceneX, y: sceneY } = viewportCoordsToSceneCoords(

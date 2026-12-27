@@ -31,3 +31,12 @@ export const getOriginalContainerHeightFromCache = (
 ) => {
   return originalContainerCache[id]?.height ?? null;
 };
+
+/** A null height invalidates the cached height, e.g. on label resize. */
+export const cacheContainerHeight = (id: string, height: number | null) => {
+  if (height === null) {
+    resetOriginalContainerCache(id);
+  } else {
+    updateOriginalContainerCache(id, height);
+  }
+};

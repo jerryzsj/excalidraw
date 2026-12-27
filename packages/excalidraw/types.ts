@@ -982,6 +982,11 @@ export interface ExcalidrawProps {
     event: ClipboardEvent | null,
   ) => Promise<boolean> | boolean;
   /**
+   * Signals the first pending paste, drop, file picker or async editor action
+   * and the last one's completion. Hosts can defer changing edit ownership.
+   */
+  onPendingUserInputChange?: (pending: boolean) => void;
+  /**
    * Called when element(s) are duplicated so you can listen or modify as
    * needed.
    *
@@ -1320,6 +1325,7 @@ export type AppClassProperties = {
   editorInterface: App["editorInterface"];
   scene: App["scene"];
   syncActionResult: App["syncActionResult"];
+  trackPendingUserInput: App["trackPendingUserInput"];
   fonts: App["fonts"];
   clipboard: App["clipboard"];
   id: App["id"];

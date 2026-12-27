@@ -29,6 +29,7 @@ import { getSelectedElements } from "./selection";
 import { mutateElement, type ElementUpdate } from "./mutateElement";
 
 import { ShapeCache } from "./shape";
+import { cacheContainerHeight } from "./containerCache";
 
 import { isNonDeletedElement } from "./sceneElements";
 
@@ -116,6 +117,9 @@ export class Scene {
 
   private callbacks: Set<SceneStateCallback> = new Set();
 
+  /** Layout in a temporary scene can defer changes to the editor's cache. */
+  readonly cacheContainerHeight: typeof cacheContainerHeight;
+
   private nonDeletedElements: readonly Ordered<NonDeletedExcalidrawElement>[] =
     [];
   private nonDeletedElementsMap = toBrandedType<NonDeletedSceneElementsMap>(
@@ -172,8 +176,11 @@ export class Scene {
     elements: ElementsMapOrArray | null = null,
     options?: {
       skipValidation?: true;
+      cacheContainerHeight?: typeof cacheContainerHeight;
     },
   ) {
+    this.cacheContainerHeight =
+      options?.cacheContainerHeight ?? cacheContainerHeight;
     if (elements) {
       this.replaceAllElements(elements, options);
     }

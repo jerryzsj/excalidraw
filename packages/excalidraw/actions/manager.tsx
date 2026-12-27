@@ -66,9 +66,8 @@ export class ActionManager {
   ) {
     this.updater = (actionResult) => {
       if (isPromiseLike(actionResult)) {
-        actionResult.then((actionResult) => {
-          return updater(actionResult);
-        });
+        // Include application of the result, e.g. replacing an opened scene.
+        app.trackPendingUserInput(() => actionResult.then(updater));
       } else {
         return updater(actionResult);
       }

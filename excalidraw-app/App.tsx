@@ -30,6 +30,7 @@ import {
   resolvablePromise,
   isRunningInIframe,
   isDevEnv,
+  randomId,
 } from "@excalidraw/common";
 import polyfill from "@excalidraw/excalidraw/polyfill";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -142,6 +143,11 @@ import DebugCanvas, {
 } from "./components/DebugCanvas";
 import { useSimulatedCollaborators } from "./debugCollaborators";
 import { AIComponents } from "./components/AI";
+import {
+  LocalCanvasAccess,
+  useCanvasHost,
+} from "./canvas-gateway/useCanvasHost";
+import { connectCanvas } from "./canvas-gateway/transport/client";
 import { ExcalidrawPlusIframeExport } from "./ExcalidrawPlusIframeExport";
 import { fontProviders } from "./data/googleFonts";
 
@@ -151,6 +157,7 @@ import { ExcalidrawPlusPromoBanner } from "./components/ExcalidrawPlusPromoBanne
 import { AppSidebar } from "./components/AppSidebar";
 
 import type { CollabAPI } from "./collab/Collab";
+import type { WorkspaceProps } from "./t2/Workspace";
 
 polyfill();
 
@@ -373,11 +380,17 @@ const initializeScene = async (opts: {
   return { scene: null, isExternalScene: false };
 };
 
-const ExcalidrawWrapper = () => {
+const localCanvas = import.meta.env.DEV && import.meta.env.MODE === "t1";
+
+type LocalUI = { workspace?: React.ComponentType<WorkspaceProps> };
+
+const ExcalidrawWrapper = ({ workspace }: LocalUI) => {
   const excalidrawAPI = useExcalidrawAPI();
+  const canvasHost = useCanvasHost(localCanvas, connectCanvas);
+  const Workspace = localCanvas && workspace;
 
   const [errorMessage, setErrorMessage] = useState("");
-  const isCollabDisabled = isRunningInIframe();
+  const isCollabDisabled = localCanvas || isRunningInIframe();
 
   const { editorTheme, appTheme, setAppTheme } = useHandleAppTheme();
 
@@ -569,6 +582,11 @@ const ExcalidrawWrapper = () => {
     });
 
     const onHashChange = async (event: HashChangeEvent) => {
+      // The local command host owns one mounted scene. A late URL import
+      // must not replace it while a batch is in progress or during preview.
+      if (localCanvas) {
+        return;
+      }
       event.preventDefault();
       const libraryUrlTokens = parseLibraryTokensFromUrl();
       if (!libraryUrlTokens) {
@@ -596,7 +614,7 @@ const ExcalidrawWrapper = () => {
     };
 
     const syncData = debounce(() => {
-      if (isTestEnv()) {
+      if (localCanvas || isTestEnv()) {
         return;
       }
       if (
@@ -959,9 +977,11 @@ const ExcalidrawWrapper = () => {
       style={{ height: "100%" }}
       className={clsx("excalidraw-app", {
         "is-collaborating": isCollaborating,
+        "t2-app": !!Workspace,
       })}
     >
       <Excalidraw
+        {...canvasHost.editorProps}
         fontProviders={fontProviders}
         viewportStatusFrame={viewportStatusFrame}
         userToFollow={userToFollow}
@@ -1002,7 +1022,7 @@ const ExcalidrawWrapper = () => {
             },
           },
         }}
-        langCode={langCode}
+        langCode={Workspace ? "zh-CN" : langCode}
         renderCustomStats={renderCustomStats}
         detectScroll={false}
         handleKeyboardGlobally={true}
@@ -1057,10 +1077,12 @@ const ExcalidrawWrapper = () => {
           theme={appTheme}
           refresh={() => forceRefresh((prev) => !prev)}
         />
-        <AppWelcomeScreen
-          onCollabDialogOpen={onCollabDialogOpen}
-          isCollabEnabled={isCollabAvailable}
-        />
+        {!Workspace && (
+          <AppWelcomeScreen
+            onCollabDialogOpen={onCollabDialogOpen}
+            isCollabEnabled={isCollabAvailable}
+          />
+        )}
         <OverwriteConfirmDialog>
           <OverwriteConfirmDialog.Actions.ExportToImage />
           <OverwriteConfirmDialog.Actions.SaveToDisk />
@@ -1081,10 +1103,12 @@ const ExcalidrawWrapper = () => {
             </OverwriteConfirmDialog.Action>
           )}
         </OverwriteConfirmDialog>
-        <AppFooter onChange={() => excalidrawAPI?.refresh()} />
-        {excalidrawAPI && <AIComponents excalidrawAPI={excalidrawAPI} />}
+        {!Workspace && <AppFooter onChange={() => excalidrawAPI?.refresh()} />}
+        {!localCanvas && excalidrawAPI && (
+          <AIComponents excalidrawAPI={excalidrawAPI} />
+        )}
 
-        <TTDDialogTrigger />
+        {!localCanvas && <TTDDialogTrigger />}
         {isCollaborating && isOffline && (
           <div className="alertalert--warning">
             {t("alerts.collabOfflineWarning")}
@@ -1321,11 +1345,30 @@ const ExcalidrawWrapper = () => {
           />
         )}
       </Excalidraw>
+      {Workspace ? (
+        <Workspace
+          dispatch={canvasHost.dispatch}
+          ready={canvasHost.ready}
+          access={canvasHost.access}
+          readFiles={() => excalidrawAPI?.getFiles() ?? {}}
+          accessControl={<LocalCanvasAccess host={canvasHost} />}
+          onPreviewChange={(preview) =>
+            canvasHost.access.mode === (preview ? "human" : "history") &&
+            canvasHost.setAccess({
+              sceneId: canvasHost.access.sceneId,
+              turnId: randomId(),
+              mode: preview ? "history" : "human",
+            })
+          }
+        />
+      ) : (
+        localCanvas && <LocalCanvasAccess host={canvasHost} />
+      )}
     </div>
   );
 };
 
-const ExcalidrawApp = () => {
+const ExcalidrawApp = ({ workspace }: LocalUI) => {
   const isCloudExportWindow =
     window.location.pathname === APP_ROUTES.excalidrawPlusExport;
   if (isCloudExportWindow) {
@@ -1336,7 +1379,7 @@ const ExcalidrawApp = () => {
     <TopErrorBoundary>
       <Provider store={appJotaiStore}>
         <ExcalidrawAPIProvider>
-          <ExcalidrawWrapper />
+          <ExcalidrawWrapper workspace={workspace} />
         </ExcalidrawAPIProvider>
       </Provider>
     </TopErrorBoundary>

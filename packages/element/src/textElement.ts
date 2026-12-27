@@ -25,10 +25,6 @@ import {
 
 import type { ExtractSetType } from "@excalidraw/common/utility-types";
 
-import {
-  resetOriginalContainerCache,
-  updateOriginalContainerCache,
-} from "./containerCache";
 import { LinearElementEditor } from "./linearElementEditor";
 import { getPositionAfterHeightChange } from "./sizeHelpers";
 
@@ -153,7 +149,7 @@ export const redrawTextBoundingBox = (
         container.type,
       );
       scene.mutateElement(container, { height: nextHeight });
-      updateOriginalContainerCache(container.id, nextHeight);
+      scene.cacheContainerHeight(container.id, nextHeight);
     }
 
     if (!isEllipseArcElement(container) && metrics.width > maxContainerWidth) {
@@ -205,7 +201,7 @@ export const handleBindTextResize = (
   if (!boundTextElementId) {
     return;
   }
-  resetOriginalContainerCache(container.id);
+  scene.cacheContainerHeight(container.id, null);
   const textElement = getBoundTextElement(container, elementsMap);
   if (textElement && textElement.text) {
     if (!container) {

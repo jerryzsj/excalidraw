@@ -354,40 +354,43 @@ export class AppClipboard {
         return;
       }
 
-      // must be called in the same frame (thus before any awaits) as the paste
-      // event else some browsers (FF...) will clear the clipboardData
-      // (something something security)
-      const dataTransferList = await parseDataTransferEvent(event);
-
-      const filesList = dataTransferList.getFiles();
-
-      const data = await parseClipboard(dataTransferList, isPlainPaste);
-
-      // the offer for the text pasted before is for the last paste only
-      if (this.pasteToast && this.app.state.toast === this.pasteToast) {
-        this.app.setToast(null);
-      }
-      this.pasteToast = null;
-
-      if (this.app.props.onPaste) {
-        try {
-          if ((await this.app.props.onPaste(data, event)) === false) {
-            return;
-          }
-        } catch (error: any) {
-          console.error(error);
-        }
-      }
-
-      await this.insertClipboardContent(data, filesList, isPlainPaste);
-
-      this.app.setActiveTool(
-        { type: this.app.state.preferredSelectionTool.type },
-        { keepSelection: true },
+      return this.app.trackPendingUserInput(() =>
+        this.processPaste(event, isPlainPaste),
       );
-      event?.preventDefault();
     },
   );
+
+  private async processPaste(event: ClipboardEvent, isPlainPaste: boolean) {
+    // Parse in the paste event's frame before browsers clear clipboardData.
+    const dataTransferList = await parseDataTransferEvent(event);
+    const filesList = dataTransferList.getFiles();
+
+    const data = await parseClipboard(dataTransferList, isPlainPaste);
+
+    // the offer for the text pasted before is for the last paste only
+    if (this.pasteToast && this.app.state.toast === this.pasteToast) {
+      this.app.setToast(null);
+    }
+    this.pasteToast = null;
+
+    if (this.app.props.onPaste) {
+      try {
+        if ((await this.app.props.onPaste(data, event)) === false) {
+          return;
+        }
+      } catch (error: any) {
+        console.error(error);
+      }
+    }
+
+    await this.insertClipboardContent(data, filesList, isPlainPaste);
+
+    this.app.setActiveTool(
+      { type: this.app.state.preferredSelectionTool.type },
+      { keepSelection: true },
+    );
+    event?.preventDefault();
+  }
 
   // TODO rewrite this to paste both text & images at the same time if
   // pasted data contains both

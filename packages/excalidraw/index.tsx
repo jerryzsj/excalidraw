@@ -98,6 +98,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
     name,
     renderCustomStats,
     onPaste,
+    onPendingUserInputChange,
     detectScroll = true,
     handleKeyboardGlobally = false,
     onLibraryChange,
@@ -245,6 +246,7 @@ const ExcalidrawBase = (props: ExcalidrawProps) => {
           renderCustomStats={renderCustomStats}
           UIOptions={UIOptions}
           onPaste={onPaste}
+          onPendingUserInputChange={onPendingUserInputChange}
           detectScroll={detectScroll}
           handleKeyboardGlobally={handleKeyboardGlobally}
           onLibraryChange={onLibraryChange}
