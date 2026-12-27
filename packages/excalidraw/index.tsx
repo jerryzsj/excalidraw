@@ -651,3 +651,31 @@ export function useExcalidrawStateValue(
 export { _useOnAppStateChange as useOnExcalidrawStateChange };
 
 export { applyDarkModeFilter, getStrokeWidthByKey };
+
+// -----------------------------------------------------------------------------
+// T1 唯一 AI 画布入口（MagicBoard / MCP 命令面）
+// -----------------------------------------------------------------------------
+export {
+  MagicBoard,
+  hasInProgressHumanGesture,
+  MagicBoardServer,
+  createMagicBoardServer,
+  MAGIC_MCP_TOOLS,
+  validateOps,
+  DEFAULT_MAGIC_LIMITS,
+  connectMagicBoardTransport,
+} from "./magic";
+export type {
+  Actor,
+  AddOp,
+  UpdateOp,
+  RemoveOp,
+  MagicOp,
+  ApplyResult,
+  ReadSceneResult,
+  LockResult,
+  MagicBoardApi,
+  MagicLimits,
+  JsonRpcRequest,
+  JsonRpcResponse,
+} from "./magic";

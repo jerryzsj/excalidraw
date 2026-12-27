@@ -1,0 +1,317 @@
+/* T2 产品界面样式（隔离）。画布本体样式来自 @excalidraw/excalidraw 源码。 */
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.magic-host,
+.magic-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.magic-shell {
+  position: absolute;
+  inset: 0;
+  z-index: 100; /* 让 T2 面板浮于画布 canvas 之上；未覆盖处仍穿透到画布 */
+  pointer-events: none; /* 让画布在未被面板覆盖处仍可交互 */
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+}
+
+.magic-shell > * {
+  pointer-events: auto;
+}
+
+/* 外部 CLI/MCP 传输状态徽标 */
+.magic-transport {
+  position: absolute;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 101;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  background: #f5f5f5;
+  color: #555;
+  font-size: 12px;
+}
+.magic-transport[data-status="connected"] {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+.magic-transport[data-status="configured"] {
+  background: #fff3cd;
+  color: #856404;
+}
+.magic-transport[data-status="error"] {
+  background: #f8d7da;
+  color: #842029;
+}
+
+/* 顶栏：状态徽标 + 批注/结束本轮 */
+.magic-shell__top {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  right: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.magic-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  max-width: 60%;
+}
+.magic-status__demo {
+  background: #fff3cd;
+  color: #856404;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-weight: 600;
+}
+.magic-status__scene {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  color: #334155;
+}
+.magic-status__cap {
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #eee;
+  color: #555;
+}
+.magic-status__cap--unavailable {
+  background: #f8d7da;
+  color: #842029;
+}
+.magic-status__cap--available {
+  background: #d1e7dd;
+  color: #0f5132;
+}
+
+.magic-annotation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+.magic-annotation__status {
+  color: #333;
+}
+.magic-annotation button,
+.magic-chat button,
+.magic-history button,
+.magic-context button,
+.magic-mic {
+  cursor: pointer;
+  border: 1px solid #ccc;
+  background: #f5f5f5;
+  border-radius: 6px;
+  padding: 4px 10px;
+}
+.magic-annotation button:disabled,
+.magic-chat button:disabled,
+.magic-mic:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.magic-mic__note {
+  font-size: 11px;
+  color: #b45309;
+  max-width: 320px;
+}
+
+/* 右侧：Chat + 语音 */
+.magic-shell__side {
+  position: absolute;
+  top: 56px;
+  right: 8px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.magic-chat {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  max-height: 60vh;
+}
+.magic-chat__intent {
+  display: flex;
+  gap: 4px;
+  padding: 8px;
+  border-bottom: 1px solid #eee;
+}
+.magic-chat__intent button.is-active {
+  background: #dbeafe;
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+.magic-chat__messages {
+  flex: 1;
+  overflow: auto;
+  padding: 8px;
+  min-height: 80px;
+}
+.magic-chat__empty {
+  color: #999;
+}
+.magic-chat__msg {
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: #f7f7f7;
+}
+.magic-chat__msg--user {
+  background: #eef4ff;
+}
+.magic-chat__msg--assistant {
+  background: #f0faf0;
+}
+.magic-chat__msg-meta {
+  font-size: 11px;
+  color: #888;
+}
+.magic-chat__msg-error {
+  color: #b02a37;
+  font-size: 12px;
+}
+.magic-chat__input {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  border-top: 1px solid #eee;
+}
+.magic-chat__input textarea {
+  flex: 1;
+  resize: none;
+  height: 48px;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 6px;
+}
+
+/* 左下：历史树 */
+.magic-shell__history {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 280px;
+}
+.magic-history {
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+  padding: 8px;
+  max-height: 50vh;
+  overflow: auto;
+}
+.magic-history__title {
+  font-weight: 600;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.magic-history__tree button {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+  text-align: left;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+.magic-history__tree button.is-selected {
+  background: #dbeafe;
+}
+.magic-history__tree .magic-tree__actor {
+  color: #999;
+  font-size: 11px;
+}
+.magic-history__hint {
+  font-size: 11px;
+  color: #aaa;
+  margin-top: 6px;
+}
+.magic-history__preview {
+  margin-top: 6px;
+  padding: 6px;
+  border-top: 1px solid #eee;
+  font-size: 12px;
+  color: #555;
+}
+.magic-history__preview-error {
+  color: #b02a37;
+}
+.magic-history__loading,
+.magic-history__empty,
+.magic-history__preview-empty {
+  color: #999;
+}
+
+/* 右键菜单 */
+.magic-context {
+  position: fixed;
+  z-index: 1000;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+}
+.magic-context__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+}
+.magic-context button {
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 6px 10px;
+}
+.magic-context button:hover {
+  background: #f0f0f0;
+}
+
+/* 通知 */
+.magic-notices {
+  position: absolute;
+  bottom: 8px;
+  right: 340px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+}
+.magic-notices__item {
+  background: #333;
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
